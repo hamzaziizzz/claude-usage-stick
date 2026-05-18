@@ -1,0 +1,9 @@
+{
+  "name": "claude-usage-web",
+  "version": "1.0.0",
+  "private": true,
+  "description": "PIN-locked local web dashboard for Claude Code usage windows.",
+  "scripts": {
+    "start": "node server/app.js"
+  }
+}

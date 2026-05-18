@@ -1,0 +1,17 @@
+name: claude-usage-web
+
+services:
+  claude-usage-web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: claude-usage-web
+    environment:
+      HOST: 0.0.0.0
+      PORT: 3000
+      CONFIG_PATH: /data/local-config.json
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./docker-data:/data
+    restart: unless-stopped
