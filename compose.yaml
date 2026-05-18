@@ -1,0 +1,32 @@
+name: claude-usage-web
+
+services:
+  claude-usage-web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: claude-usage-web
+    environment:
+      HOST: 0.0.0.0
+      PORT: 3000
+      CONFIG_PATH: /data/local-config.json
+    ports:
+      - "3000:3000"
+    volumes:
+      - claude-usage-data:/data
+    restart: unless-stopped
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: claude-usage-cloudflared
+    profiles:
+      - tunnel
+    command: tunnel --no-autoupdate run --token ${CLOUDFLARED_TOKEN:-}
+    depends_on:
+      - claude-usage-web
+    restart: unless-stopped
+
+volumes:
+  claude-usage-data:
+    name: claude-usage-web_claude-usage-data
+    external: true

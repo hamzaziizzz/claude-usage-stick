@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#07111f" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Claude Usage" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <title>Claude Usage Web</title>
+    <link rel="manifest" href="/manifest.webmanifest?v=20260518b" />
+    <link rel="icon" href="/assets/pwa-icon.svg?v=20260518a" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/pwa-icon.svg?v=20260518a" />
+    <link rel="stylesheet" href="/styles.css?v=20260518n" />
+  </head>
+  <body>
+    <div class="shell">
+      <aside class="hero">
+        <div class="brand-lockup">
+          <div class="brand-mark" aria-hidden="true">
+            <img src="/assets/claude-logo.svg?v=20260517d" alt="" />
+          </div>
+          <div>
+            <div class="hero__eyebrow">Claude usage</div>
+            <div class="brand-wordmark">Claude</div>
+          </div>
+        </div>
+        <h1 id="hero-title">Browser dashboard, not LCD.</h1>
+        <p class="hero__copy">
+          Local app. PIN unlock. Encrypted token at rest. Polls Claude usage headers and shows
+          both reset windows live.
+        </p>
+        <div class="clock-card">
+          <div class="meta__label">Local time</div>
+          <strong id="local-date">--</strong>
+          <div id="local-time" class="clock-card__time">--</div>
+        </div>
+        <div class="hero__meta">
+          <div>
+            <span class="meta__label">Windows</span>
+            <strong>5h + 7d</strong>
+          </div>
+          <div>
+            <span class="meta__label">Storage</span>
+            <strong>AES-256-GCM</strong>
+          </div>
+          <div>
+            <span class="meta__label">Host</span>
+            <strong>Local only</strong>
+          </div>
+        </div>
+      </aside>
+
+      <main class="panel">
+        <div class="theme-control theme-control--global">
+          <span>Theme</span>
+          <div class="theme-group" role="group" aria-label="Theme">
+            <button type="button" class="theme-chip" data-theme="dark">Dark</button>
+            <button type="button" class="theme-chip" data-theme="light">Light</button>
+            <button type="button" class="theme-chip" data-theme="system">System Default</button>
+          </div>
+        </div>
+
+        <section id="setup-view" class="view hidden">
+          <div class="card">
+            <div class="card__kicker">First-time setup</div>
+            <h2>Store token with PIN lock</h2>
+            <form id="setup-form" class="stack">
+              <label>
+                <span>App name</span>
+                <input name="appName" maxlength="48" placeholder="Claude Usage Web" />
+              </label>
+              <label>
+                <span>Claude OAuth token</span>
+                <input name="token" type="password" required placeholder="sk-ant-oat01-..." />
+              </label>
+              <label>
+                <span>PIN</span>
+                <input name="pin" type="password" inputmode="numeric" pattern="\d{4,8}" required placeholder="4-8 digits" />
+              </label>
+              <label>
+                <span>Refresh interval</span>
+                <select name="pollSec">
+                  <option value="30">30 sec</option>
+                  <option value="60">60 sec</option>
+                  <option value="120" selected>120 sec</option>
+                  <option value="300">300 sec</option>
+                </select>
+              </label>
+              <button type="submit">Save and Start</button>
+            </form>
+          </div>
+        </section>
+
+        <section id="unlock-view" class="view hidden">
+          <div class="card">
+            <div class="card__kicker">Locked</div>
+            <h2>Enter PIN</h2>
+            <form id="unlock-form" class="stack">
+              <label>
+                <span>PIN</span>
+                <input name="pin" type="password" inputmode="numeric" pattern="\d{4,8}" required placeholder="Unlock dashboard" />
+              </label>
+              <button type="submit">Unlock</button>
+            </form>
+          </div>
+        </section>
+
+        <section id="dashboard-view" class="view hidden">
+          <div class="topbar">
+            <div>
+              <div class="card__kicker">Live dashboard</div>
+              <div class="dash-brand">
+                <div class="brand-mark brand-mark--small" aria-hidden="true">
+                  <img src="/assets/claude-logo.svg?v=20260517d" alt="" />
+                </div>
+                <span>Claude</span>
+              </div>
+              <h2 id="app-name">Claude Usage Web</h2>
+            </div>
+            <div class="actions">
+              <button id="refresh-btn" class="button button--ghost">Refresh now</button>
+              <button id="lock-btn" class="button button--ghost">Lock</button>
+            </div>
+          </div>
+
+          <div class="stats-grid">
+            <article class="metric">
+              <div class="metric__label">5-hour window</div>
+              <div class="metric__value" id="h5-value">--%</div>
+              <div class="bar"><div id="h5-bar" class="bar__fill"></div></div>
+              <div class="metric__sub">Resets in <span id="h5-reset">--</span></div>
+            </article>
+
+            <article class="metric">
+              <div class="metric__label">7-day window</div>
+              <div class="metric__value" id="d7-value">--%</div>
+              <div class="bar"><div id="d7-bar" class="bar__fill bar__fill--warm"></div></div>
+              <div class="metric__sub">Resets in <span id="d7-reset">--</span></div>
+            </article>
+          </div>
+
+          <div class="status-grid">
+            <article class="status-card">
+              <span class="meta__label">Next fetch in</span>
+              <strong id="last-fetch">Never</strong>
+            </article>
+            <article class="status-card">
+              <span class="meta__label">Poll interval</span>
+              <strong id="poll-sec">-- sec</strong>
+            </article>
+            <article class="status-card">
+              <span class="meta__label">API state</span>
+              <strong id="api-state">Idle</strong>
+            </article>
+          </div>
+
+          <div class="card runtime-card">
+            <div class="runtime-card__head">
+              <div>
+                <div class="card__kicker">Runtime settings</div>
+                <p class="runtime-card__copy">Change refresh speed without re-running setup.</p>
+              </div>
+              <div class="runtime-card__current">
+                <span class="meta__label">Current</span>
+                <strong id="poll-current-pill">120 sec</strong>
+              </div>
+            </div>
+            <form id="settings-form" class="runtime-form">
+              <label class="runtime-form__field">
+                <span>Poll interval</span>
+                <input type="hidden" name="pollSec" id="poll-select" value="120" />
+                <div class="interval-group" role="group" aria-label="Poll interval">
+                  <button type="button" class="interval-chip" data-poll-sec="30">30 sec</button>
+                  <button type="button" class="interval-chip" data-poll-sec="60">60 sec</button>
+                  <button type="button" class="interval-chip" data-poll-sec="120">120 sec</button>
+                  <button type="button" class="interval-chip" data-poll-sec="300">300 sec</button>
+                </div>
+              </label>
+            </form>
+          </div>
+        </section>
+
+        <p id="message" class="message"></p>
+      </main>
+    </div>
+
+    <script src="/app.js?v=20260518l"></script>
+  </body>
+</html>

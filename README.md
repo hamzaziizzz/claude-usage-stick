@@ -1,127 +1,210 @@
-# Claude Usage Stick
+# claude-usage-web
 
-A tiny standalone device that shows your [Claude Code](https://docs.anthropic.com/en/docs/claude-code) rate-limit usage in real time. Polls the Anthropic API and displays your 5-hour and 7-day usage windows, reset countdowns, signal strength, and battery level.
+Local web app for Claude Code usage tracking. It polls Anthropic, reads 5-hour and 7-day usage headers, and shows browser dashboard with PIN-locked local token storage.
 
-Supports three boards:
-- **M5StickC Plus** (ESP32-PICO, 240x135 LCD)
-- **M5StickC Plus2** (ESP32-PICO-V3-02, 240x135 LCD)
-- **LilyGo T-Display S3** (ESP32-S3, 320x170 LCD)
+Recommended repository name:
 
-<p align="center">
-  <img src="docs/boot.jpg" width="260" alt="Boot screen">
-  <img src="docs/pin.jpg" width="260" alt="PIN unlock">
-  <img src="docs/dashboard.jpg" width="260" alt="Dashboard">
-</p>
+```text
+claude-usage-web
+```
 
 ## Features
 
-- **Live usage bars** for the 5-hour and 7-day rate-limit windows
-- **Reset countdowns** so you know when capacity frees up
-- **PIN-protected** — your OAuth token is AES-256-GCM encrypted on-device; the PIN is never stored
-- **Captive-portal setup** — connect your phone to the device's WiFi AP and configure everything in a browser
-- **Battery & signal info** shown on the dashboard
-- **Button controls** — cycle brightness (A), force refresh (B), factory reset (hold A+B on boot)
+- Live usage bars for both unified rate-limit windows
+- Reset countdowns for 5-hour and 7-day buckets
+- Local PIN lock with AES-256-GCM encrypted token storage
+- Manual refresh plus background polling every 30-300 seconds
+- PWA manifest and service worker for installable fullscreen use
+- Runs on `0.0.0.0`
+- Docker service with persistent encrypted config and auto-restart
 
-## Hardware
+## Run Without Docker
 
-Use one of these supported boards:
+Requirements:
+- Node.js 18+
+- Claude OAuth token from `claude setup-token`
 
-| Board | MCU | Display | Battery | Buy |
-| ----- | --- | ------- | ------- | --- |
-| M5StickC Plus | ESP32-PICO | 1.14" 240x135 | 120 mAh | [m5stack.com](https://shop.m5stack.com/products/m5stickc-plus-esp32-pico-mini-iot-development-kit) |
-| M5StickC Plus2 | ESP32-PICO-V3-02 | 1.14" 240x135 | 200 mAh | [m5stack.com](https://shop.m5stack.com/products/m5stickc-plus2-esp32-mini-iot-development-kit) |
-| LilyGo T-Display S3 | ESP32-S3 | 1.9" 320x170 | 1300 mAh | [lilygo.cc](https://lilygo.cc/products/t-display-s3) |
-
-Plus any USB-C cable for flashing and power.
-
-## How It Works
-
-1. The device sends a minimal API request (`max_tokens: 1`) to the Anthropic Messages endpoint using your OAuth token
-2. It reads the `anthropic-ratelimit-unified-5h-utilization` and `anthropic-ratelimit-unified-7d-utilization` response headers
-3. The dashboard updates on a configurable interval (30s–5min)
-
-The token never leaves the device. It is encrypted with AES-256-GCM using a key derived from your PIN (PBKDF via iterated SHA-256, 10 000 rounds).
-
-## Setup
-
-### Prerequisites
-
-- [PlatformIO CLI](https://platformio.org/install/cli) installed
-- A supported board connected via USB-C
-- A Claude Code OAuth token (run `claude setup-token` in your terminal)
-
-### Flash the firmware
+Start:
 
 ```bash
-# Clone the repo
-git clone https://github.com/oauramos/claude-usage-stick.git
-cd claude-usage-stick
-
-# M5StickC Plus
-pio run -e m5stick-cplus -t upload
-pio run -e m5stick-cplus -t uploadfs
-
-# M5StickC Plus2
-pio run -e m5stick-cplus2 -t upload
-pio run -e m5stick-cplus2 -t uploadfs
-
-# — or — LilyGo T-Display S3
-pio run -e tdisplay-s3 -t upload
-pio run -e tdisplay-s3 -t uploadfs
+npm start
 ```
 
-> **Apple Silicon note:** If `uploadfs` fails with "Bad CPU type", install Rosetta (`softwareupdate --install-rosetta`) or use the included Python fallback:
-> ```bash
-> python3 upload_data.py
-> ```
+Open:
 
-### Configure the device
+```text
+http://127.0.0.1:3000
+```
 
-1. On first boot (or after factory reset), the device creates a WiFi access point named `ClaudeMonitor-XXXX`
-2. Connect your phone or laptop to that network using the password shown on the device screen
-3. Open `http://192.168.4.1` in a browser
-4. Fill in your WiFi credentials, OAuth token, and a 4–8 digit encryption PIN
-5. Hit **Save & Reboot** — the device encrypts the token, stores it, and connects to your WiFi
+Or from another device on same network:
 
-### Daily use
+```text
+http://YOUR-LAN-IP:3000
+```
 
-On each boot, enter your PIN using the device buttons:
+Default local config path:
 
-- **Button A** — cycle the current digit (0–9)
-- **Button B** — confirm and move to the next digit
+```text
+server/local-config.json
+```
 
-Once unlocked, the dashboard appears and auto-refreshes.
+## Run With Docker
 
-| Button | Dashboard action |
-| ------ | ---------------- |
-| A | Cycle screen brightness (off → dim → normal → bright) |
-| B | Force an immediate refresh |
-| A+B held on boot | Factory reset (wipes all stored data) |
+Copy the environment template:
+
+```bash
+cp .env.example .env
+```
+
+Create the Docker-managed data volume:
+
+```bash
+docker volume create claude-usage-web_claude-usage-data
+```
+
+Start:
+
+```bash
+docker compose up -d --build
+```
+
+Stop:
+
+```bash
+docker compose down
+```
+
+Persistent encrypted config:
+
+```text
+Docker named volume: claude-usage-web_claude-usage-data
+Container path: /data/local-config.json
+```
+
+The token is not stored in the image and not stored in the repository folder. It is encrypted and stored in Docker-managed volume storage.
+
+Auto-start:
+- service uses `restart: unless-stopped`
+- Docker itself must start on boot/login
+
+If you previously used the old `./docker-data` bind mount, migrate the existing encrypted config into the named volume before removing `docker-data/local-config.json`:
+
+```bash
+docker volume create claude-usage-web_claude-usage-data
+docker run --rm -v claude-usage-web_claude-usage-data:/data -v ${PWD}/docker-data:/backup alpine sh -c "cp /backup/local-config.json /data/local-config.json"
+```
+
+On PowerShell, use:
+
+```powershell
+docker volume create claude-usage-web_claude-usage-data
+docker run --rm -v claude-usage-web_claude-usage-data:/data -v "${PWD}/docker-data:/backup" alpine sh -c "cp /backup/local-config.json /data/local-config.json"
+```
+
+## Persistent HTTPS With Cloudflare Tunnel
+
+Use a named Cloudflare Tunnel for a stable HTTPS URL that survives restarts.
+
+Requirements:
+- Cloudflare account
+- A domain managed by Cloudflare
+- Docker Desktop starts automatically on system startup
+
+Cloudflare dashboard setup:
+1. Open Cloudflare Zero Trust
+2. Go to `Networks` -> `Tunnels`
+3. Create a tunnel
+4. Choose `Docker` as the connector
+5. Copy the tunnel token
+6. Add a public hostname, for example `claude.yourdomain.com`
+7. Set the service target to:
+
+```text
+http://claude-usage-web:3000
+```
+
+Local setup:
+
+```bash
+cp .env.example .env
+```
+
+Edit `.env`:
+
+```text
+CLOUDFLARED_TOKEN=your_real_tunnel_token
+```
+
+Start app plus tunnel:
+
+```bash
+docker compose --profile tunnel up -d --build
+```
+
+Check logs:
+
+```bash
+docker compose logs -f cloudflared
+```
+
+Your stable PWA URL will be:
+
+```text
+https://claude.yourdomain.com
+```
+
+Do not commit `.env`; it contains the tunnel secret.
+
+## Usage
+
+First run:
+1. Enter app name, Claude OAuth token, PIN, and refresh interval
+2. Click `Save and Start`
+
+Later runs:
+1. Start app or container
+2. Open browser
+3. Enter PIN only
+
+`Lock` button clears decrypted token from server memory and returns app to PIN screen. Encrypted saved token stays on disk.
+`Poll interval` can be changed during runtime from dashboard without re-running setup.
+
+## Fullscreen Mobile App
+
+The dashboard includes PWA support. For fullscreen mobile use, open the app in a mobile browser and install it to the home screen:
+
+- Android Chrome: menu `...` -> `Add to Home screen` or `Install app`
+- iPhone Safari: Share -> `Add to Home Screen`
+
+Open the dashboard from the home-screen icon, not from the browser tab. That is what removes browser UI such as the address bar.
+
+Important: real PWA install/service-worker behavior requires a secure context. `localhost` is allowed for testing, but `http://YOUR-LAN-IP:3000` on a phone may only create a shortcut unless you serve it over HTTPS or use a trusted tunnel.
 
 ## Project Structure
 
-```
-src/
-  main.cpp        — boot flow, WiFi, PIN entry, main loop
-  hal.cpp/h       — hardware abstraction (display, buttons, battery, backlight)
-  api.cpp/h       — HTTPS request to Anthropic, header parsing
-  crypto.cpp/h    — AES-256-GCM encrypt/decrypt with PIN-derived key
-  provision.cpp/h — captive portal WiFi AP + web server
-  ui.cpp/h        — all LCD drawing (boot, PIN, dashboard, errors)
-  config.h        — tunables (poll interval, timeouts, PIN attempts)
-data/
-  setup.html      — web UI served during provisioning
+```text
 server/
-  usage_proxy.py  — optional local caching proxy (reads token from macOS Keychain)
+  app.js
+  public/
+    index.html
+    app.js
+    styles.css
+    manifest.webmanifest
+    service-worker.js
+    assets/claude-logo.svg
+Dockerfile
+compose.yaml
+package.json
+.env.example
 ```
 
-## Security
+## Security Notes
 
-- The OAuth token is encrypted with AES-256-GCM before being written to NVS flash
-- The encryption key is derived from your PIN + device MAC salt through 10 000 rounds of SHA-256
-- The PIN is **never stored** — wrong PIN = failed decryption (GCM tag mismatch)
-- After 10 failed PIN attempts, all credentials are wiped and the device resets to setup mode
-- Lockout delay doubles after each failure (60s → 120s → 240s → ...)
+- Token encrypted at rest with AES-256-GCM
+- PIN not stored
+- Decrypted token stays in memory only while unlocked
+- `server/local-config.json`, `.env`, and `docker-data/` are gitignored
+- Docker mode stores encrypted config in the `claude-usage-web_claude-usage-data` named volume
 
 ## License
 
