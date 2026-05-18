@@ -2,3 +2,4 @@ server/local-config.json
 docker-data/*
 !docker-data/.gitkeep
 .idea/
+.env

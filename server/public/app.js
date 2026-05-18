@@ -103,22 +103,23 @@ function formatCountdown(epochSeconds) {
   return `${minutes}m`;
 }
 
-function formatLastFetch(timestamp) {
-  if (!timestamp) {
-    return "Never";
+function formatNextFetch(status) {
+  if (!status || !status.fetchedAt || !status.pollSec) {
+    return "--";
   }
 
-  const diffSec = Math.max(0, Math.floor((Date.now() - timestamp) / 1000));
-  if (diffSec < 60) {
-    return `${diffSec}s ago`;
+  const nextFetchAt = status.fetchedAt + Number(status.pollSec) * 1000;
+  const diffSec = Math.max(0, Math.ceil((nextFetchAt - Date.now()) / 1000));
+  if (diffSec <= 0) {
+    return "now";
   }
-  const min = Math.floor(diffSec / 60);
-  if (min < 60) {
-    return `${min}m ago`;
+
+  const minutes = Math.floor(diffSec / 60);
+  const seconds = diffSec % 60;
+  if (minutes > 0) {
+    return `${minutes}m ${String(seconds).padStart(2, "0")}s`;
   }
-  const hours = Math.floor(min / 60);
-  const remMin = min % 60;
-  return `${hours}h ${remMin}m ago`;
+  return `${seconds}s`;
 }
 
 function paintLocalClock() {
@@ -139,7 +140,7 @@ function paintLocalClock() {
       minute: "2-digit",
       second: "2-digit",
       hour12: true,
-    });
+    }).replace(/\b(am|pm)\b/i, (period) => period.toUpperCase());
   }
 }
 
@@ -188,7 +189,7 @@ function paintDashboard() {
   elements.d7Bar.style.width = `${Math.max(0, Math.min(100, usage.d7 || 0))}%`;
   elements.h5Reset.textContent = formatCountdown(usage.h5ResetEpoch);
   elements.d7Reset.textContent = formatCountdown(usage.d7ResetEpoch);
-  elements.lastFetch.textContent = formatLastFetch(state.status.fetchedAt);
+  elements.lastFetch.textContent = formatNextFetch(state.status);
   elements.pollSec.textContent = `${state.status.pollSec} sec`;
   syncPollButtons(state.status.pollSec);
   elements.apiState.textContent = state.status.error ? state.status.error : "Healthy";
@@ -322,7 +323,7 @@ for (const button of elements.themeButtons) {
 
 state.countdownTimer = setInterval(() => {
   paintDashboard();
-}, 15000);
+}, 1000);
 
 state.refreshTimer = setInterval(() => {
   refreshStatus(true);
@@ -331,3 +332,9 @@ state.refreshTimer = setInterval(() => {
 paintLocalClock();
 setInterval(paintLocalClock, 1000);
 refreshStatus();
+
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("/service-worker.js?v=20260518n").catch(() => {});
+  });
+}

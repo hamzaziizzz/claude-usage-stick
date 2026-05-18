@@ -3,3 +3,4 @@
 docker-data
 server/local-config.json
 upload_data.py
+.env

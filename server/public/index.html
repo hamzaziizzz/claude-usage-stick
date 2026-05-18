@@ -3,8 +3,16 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#07111f" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Claude Usage" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <title>Claude Usage Web</title>
-    <link rel="stylesheet" href="/styles.css?v=20260517d" />
+    <link rel="manifest" href="/manifest.webmanifest?v=20260518b" />
+    <link rel="icon" href="/assets/pwa-icon.svg?v=20260518a" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/pwa-icon.svg?v=20260518a" />
+    <link rel="stylesheet" href="/styles.css?v=20260518n" />
   </head>
   <body>
     <div class="shell">
@@ -135,7 +143,7 @@
 
           <div class="status-grid">
             <article class="status-card">
-              <span class="meta__label">Last fetch</span>
+              <span class="meta__label">Next fetch in</span>
               <strong id="last-fetch">Never</strong>
             </article>
             <article class="status-card">
@@ -178,6 +186,6 @@
       </main>
     </div>
 
-    <script src="/app.js?v=20260517f"></script>
+    <script src="/app.js?v=20260518l"></script>
   </body>
 </html>

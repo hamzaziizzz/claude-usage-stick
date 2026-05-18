@@ -13,5 +13,20 @@ services:
     ports:
       - "3000:3000"
     volumes:
-      - ./docker-data:/data
+      - claude-usage-data:/data
     restart: unless-stopped
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: claude-usage-cloudflared
+    profiles:
+      - tunnel
+    command: tunnel --no-autoupdate run --token ${CLOUDFLARED_TOKEN:-}
+    depends_on:
+      - claude-usage-web
+    restart: unless-stopped
+
+volumes:
+  claude-usage-data:
+    name: claude-usage-web_claude-usage-data
+    external: true
